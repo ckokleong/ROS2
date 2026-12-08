@@ -283,13 +283,14 @@ control_server:
       publish_rate: 50      # cmd_vel publish rate in Hz (higher = lower stop latency)
       cmd_vel_topic: "cmd_vel"
 
-    # Three tangential omni wheels, configured independently of the physical motor order.
+    # Supported types: omni3, differential4, mecanum4, xdrive4.
+    # Four-wheel order: front-left, front-right, rear-left, rear-right.
     # These are examples, NOT your robot's measured dimensions or motor mapping.
     # Requires titan.enabled, the named Titan, and its topic_timeout_sec > 0.
     # For gamepad use, also set gamepad.enabled and a valid button_deadman.
     drivetrain:
       enabled: false
-      type: "omni3"               # only omni3 is implemented
+      type: "omni3"
       titan_name: "titan0"
       cmd_vel_topic: "cmd_vel"
       motor_indices: [0, 1, 2]   # Titan motor ports in wheel order
@@ -297,12 +298,18 @@ control_server:
       wheel_directions: [1, 1, 1] # +1 or -1, adjusts motor polarity
       wheel_radius_m: 0.05        # measure your wheels
       wheel_distance_m: 0.2       # center to wheel contact, measure your robot
+      # For four-wheel models: track is left-to-right wheel-center spacing.
+      # For differential4, calibrate track_width_m as the effective turning width.
+      # track_width_m: 0.4
+      # wheelbase_m: 0.4          # front-to-rear spacing; required by mecanum4/xdrive4
       max_wheel_speed_rad_s: 20.0 # reference speed at max_duty, calibrate
       max_duty: 0.2               # limit all outputs; start small
       cmd_timeout_sec: 0.3
       publish_rate_hz: 50
 
-    # Opt-in wheel feedback and EKF. Measurements below are EXAMPLES, not calibration.
+    # Opt-in wheel feedback and EKF. Four-wheel models require four encoders;
+    # encoder_directions must have the same order and count as motor_indices.
+    # Measurements below are EXAMPLES, not calibration.
     # Requires drivetrain and imu enabled; see README before enabling.
     odometry:
       enabled: false

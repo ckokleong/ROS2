@@ -9,6 +9,7 @@
 #include "rclcpp/rclcpp.hpp"
 #include "std_msgs/msg/float64.hpp"
 #include "studica_control/omni_kinematics.hpp"
+#include "studica_control/four_wheel_kinematics.hpp"
 
 namespace studica_control {
 
@@ -22,10 +23,13 @@ private:
     void publish_commands();
 
     OmniGeometry geometry_;
+    FourWheelGeometry four_geometry_;
+    size_t wheel_count_{3};
+    std::array<double, 4> directions_{};
     std::chrono::steady_clock::time_point last_command_{};
     std::chrono::duration<double> timeout_;
-    std::array<double, 3> duties_{};
-    std::array<rclcpp::Publisher<std_msgs::msg::Float64>::SharedPtr, 3> publishers_;
+    std::array<double, 4> duties_{};
+    std::array<rclcpp::Publisher<std_msgs::msg::Float64>::SharedPtr, 4> publishers_;
     rclcpp::Subscription<geometry_msgs::msg::Twist>::SharedPtr subscription_;
     rclcpp::TimerBase::SharedPtr timer_;
 };

@@ -318,9 +318,9 @@ Move each stick and note which `axes[]` index changes.
 
 ### Three-wheel omni drivetrain
 
-The opt-in `drivetrain` component converts `/cmd_vel` to three Titan duty-cycle
-topics. It supports `type: "omni3"` only; selecting another type fails at
-startup until its controller is implemented. It runs in `manual_composition`,
+The opt-in `drivetrain` component converts `/cmd_vel` to Titan duty-cycle topics.
+It supports `omni3`, `differential4`, `mecanum4`, and `xdrive4`.
+It runs in `manual_composition`,
 so no additional drivetrain executable is needed.
 
 Start with `config/params_template.yaml` and configure the following sections
@@ -403,13 +403,73 @@ fault. Verify the behavior on your actual Bluetooth hardware, and provide an
 independent physical emergency stop. The timeouts are not a safety-rated stop.
 Titan service commands are not covered by the topic timeout.
 
-### Wheel odometry and TF (three-wheel omni)
+### Four-wheel drivetrain configurations
 
-This optional setup estimates planar motion from the three Titan quadrature
+The four-wheel models use one Titan and four motors and quadrature encoders,
+ordered **front-left, front-right, rear-left, rear-right**. Set motor ports,
+motor signs, encoder signs, encoder distance per tick, geometry and limits
+for your hardware. Do not copy the motor mapping or signs below without testing.
+The existing `omni3` parameters and behavior are unchanged.
+
+```yaml
+drivetrain:
+  enabled: true
+  type: "mecanum4"           # differential4, mecanum4, or xdrive4
+  titan_name: "titan0"
+  cmd_vel_topic: "cmd_vel"
+  motor_indices: [0, 1, 2, 3]  # EXAMPLE ONLY: FL, FR, RL, RR
+  wheel_directions: [1, 1, 1, 1] # calibrate motor polarities
+  wheel_radius_m: 0.05        # measure
+  track_width_m: 0.40         # left-right wheel-center spacing, meters
+  wheelbase_m: 0.40           # front-rear wheel-center spacing, meters
+  max_wheel_speed_rad_s: 20.0 # reference speed at max_duty, calibrate
+  max_duty: 0.2
+  cmd_timeout_sec: 0.3
+  publish_rate_hz: 50
+odometry:
+  enabled: true
+  base_frame: "base_footprint"
+  odom_frame: "odom"
+  wheel_twist_topic: "/wheel_twist"
+  encoder_directions: [1, 1, 1, 1] # calibrate separately from motors
+  max_sample_skew_sec: 0.03
+  max_sample_interval_sec: 0.3
+  max_wheel_speed_m_s: 1.0   # physically plausible maximum, calibrate
+  twist_variances: [0.02, 0.02, 0.05] # examples; measure and tune
+```
+
+These are fragments under `control_server.ros__parameters`, not a complete
+configuration. Enable Titan and IMU, configure each used Titan encoder and its
+`dist_per_tick` in meters, and retain the frame/EKF settings below. All four
+encoder streams must be fresh and valid for wheel odometry to publish; samples
+after resets or implausible speeds are re-baselined. The same Titan and four
+unique ports are required. No two-encoder differential mode is implemented.
+
+`differential4` has fixed forward-facing wheels; it averages front and rear
+encoder speeds on each side and does not support lateral commands (it warns
+and ignores `linear.y`). Its odometry y velocity is the nonholonomic model
+assumption zero, not an independent lateral measurement. Turning requires
+scrubbing; calibrate `track_width_m` to the **effective** turning width.
+Review the EKF's lateral covariance/constraints against actual slip.
+
+`mecanum4` assumes 45-degree rollers forming an X when viewed on top; all
+wheel planes face forward. `xdrive4` assumes 45-degree corner omni wheel
+rolling planes `/ \\` at the front and `\\ /` at the rear (viewed from above).
+Both assume symmetric rectangular wheel centers and equal wheel radii.
+For all four-wheel models, positive wheel speed is defined to contribute
+forward motion. Calibrate `wheel_directions` and `encoder_directions`
+independently to that convention, and verify forward, left strafe (where
+applicable), counterclockwise rotation and encoder-derived velocity at low
+speed. These models and their slip characteristics require physical validation.
+Commands remain open-loop motor duty, not wheel-speed PID.
+
+### Wheel odometry and TF
+
+This optional setup estimates planar motion from three or four Titan quadrature
 encoders and the VMX IMU's yaw rate. A wheel-velocity node implements the
-`omni3` forward kinematics; `robot_localization` fuses that velocity and the
-IMU gyro using a 2D EKF. Other drivetrain types require their own kinematics
-implementation; changing `drivetrain.type` alone does not add one.
+selected drivetrain's forward kinematics; `robot_localization` fuses that
+velocity and the IMU gyro using a 2D EKF. Changing drivetrain type also requires
+the corresponding motor, encoder and geometry parameters.
 This setup uses system time on the hardware and does not support `use_sim_time`.
 
 ```text

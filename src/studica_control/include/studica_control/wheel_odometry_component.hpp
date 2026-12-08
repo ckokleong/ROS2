@@ -7,6 +7,7 @@
 #include "geometry_msgs/msg/twist_with_covariance_stamped.hpp"
 #include "rclcpp/rclcpp.hpp"
 #include "studica_control/msg/encoder_distance_stamped.hpp"
+#include "studica_control/four_wheel_kinematics.hpp"
 
 namespace studica_control {
 
@@ -19,16 +20,18 @@ private:
     using Encoder = studica_control::msg::EncoderDistanceStamped;
     void on_encoder(size_t wheel, Encoder::SharedPtr msg);
     std::array<double, 3> angles_{};
-    std::array<double, 3> directions_{};
+    std::array<double, 4> directions_{};
+    FourWheelGeometry four_geometry_;
+    size_t wheel_count_{3};
     double distance_{};
     double max_skew_{};
     double max_interval_{};
     double max_speed_{};
     std::array<double, 3> variances_{};
     std::string base_frame_;
-    std::array<Encoder::SharedPtr, 3> pending_{};
-    std::array<Encoder::SharedPtr, 3> previous_{};
-    std::array<rclcpp::Subscription<Encoder>::SharedPtr, 3> subscriptions_;
+    std::array<Encoder::SharedPtr, 4> pending_{};
+    std::array<Encoder::SharedPtr, 4> previous_{};
+    std::array<rclcpp::Subscription<Encoder>::SharedPtr, 4> subscriptions_;
     rclcpp::Publisher<geometry_msgs::msg::TwistWithCovarianceStamped>::SharedPtr publisher_;
 };
 
