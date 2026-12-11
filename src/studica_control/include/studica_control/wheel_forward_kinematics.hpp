@@ -1,5 +1,5 @@
-#ifndef STUDICA_CONTROL__WHEEL_KINEMATICS_HPP_
-#define STUDICA_CONTROL__WHEEL_KINEMATICS_HPP_
+#ifndef STUDICA_CONTROL__WHEEL_FORWARD_KINEMATICS_HPP_
+#define STUDICA_CONTROL__WHEEL_FORWARD_KINEMATICS_HPP_
 
 #include <array>
 #include <cmath>
@@ -38,4 +38,4 @@ inline std::array<double, 3> omni_body_velocity(
 
 }  // namespace studica_control
 
-#endif  // STUDICA_CONTROL__WHEEL_KINEMATICS_HPP_
+#endif  // STUDICA_CONTROL__WHEEL_FORWARD_KINEMATICS_HPP_

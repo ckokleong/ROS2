@@ -1,5 +1,5 @@
-#ifndef STUDICA_CONTROL__OMNI_KINEMATICS_HPP_
-#define STUDICA_CONTROL__OMNI_KINEMATICS_HPP_
+#ifndef STUDICA_CONTROL__OMNI_INVERSE_KINEMATICS_HPP_
+#define STUDICA_CONTROL__OMNI_INVERSE_KINEMATICS_HPP_
 
 #include <algorithm>
 #include <array>
@@ -45,4 +45,4 @@ inline std::array<double, 3> omni_duties(
 
 }  // namespace studica_control
 
-#endif  // STUDICA_CONTROL__OMNI_KINEMATICS_HPP_
+#endif  // STUDICA_CONTROL__OMNI_INVERSE_KINEMATICS_HPP_

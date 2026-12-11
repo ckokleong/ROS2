@@ -11,6 +11,7 @@
 #include "studica_control/encoder_component.hpp"
 #include "studica_control/gamepad_component.hpp"
 #include "studica_control/drivetrain_component.hpp"
+#include "studica_control/velocity_smoother_component.hpp"
 #include "studica_control/wheel_odometry_component.hpp"
 #include "studica_control/imu_component.hpp"
 #include "studica_control/light_tower_component.hpp"
@@ -44,6 +45,7 @@ public:
         this->declare_parameter<bool>("light_tower.enabled", false);
         this->declare_parameter<bool>("gamepad.enabled", false);
         this->declare_parameter<bool>("drivetrain.enabled", false);
+        this->declare_parameter<bool>("velocity_smoother.enabled", false);
         this->declare_parameter<bool>("odometry.enabled", false);
         this->declare_parameter<bool>("imu.enabled", false);
         this->declare_parameter<bool>("servo.enabled", false);
@@ -69,6 +71,7 @@ public:
         bool light_tower_enabled  = this->get_parameter("light_tower.enabled").as_bool();
         bool gamepad_enabled = this->get_parameter("gamepad.enabled").as_bool();
         bool drivetrain_enabled = this->get_parameter("drivetrain.enabled").as_bool();
+        bool velocity_smoother_enabled = this->get_parameter("velocity_smoother.enabled").as_bool();
         bool odometry_enabled = this->get_parameter("odometry.enabled").as_bool();
         bool imu_enabled = this->get_parameter("imu.enabled").as_bool();
         bool servo_enabled = this->get_parameter("servo.enabled").as_bool();
@@ -126,6 +129,10 @@ public:
         if (titan_enabled) {
             auto titan_nodes = studica_control::Titan::initialize(this, vmx_);
             component_nodes.insert(component_nodes.end(), titan_nodes.begin(), titan_nodes.end());
+        }
+
+        if (velocity_smoother_enabled) {
+            component_nodes.push_back(studica_control::VelocitySmoother::initialize(this));
         }
 
         if (drivetrain_enabled) {

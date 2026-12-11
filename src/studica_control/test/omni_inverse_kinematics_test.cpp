@@ -1,4 +1,4 @@
-#include "studica_control/omni_kinematics.hpp"
+#include "studica_control/omni_inverse_kinematics.hpp"
 
 #include <cassert>
 #include <cmath>

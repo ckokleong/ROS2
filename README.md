@@ -373,10 +373,11 @@ disabled initially and use `wheel_directions` to adjust the signs once.
 `/cmd_vel` uses body-frame x forward and y left in m/s, and angular z
 counterclockwise in rad/s. The mixer calculates wheel angular speeds, divides by
 `max_wheel_speed_rad_s`, scales by `max_duty`, and proportionally scales all
-three outputs if the reference speed is exceeded. Titan duty commands are
-open-loop: the reference speed must be calibrated at `max_duty` and is not a
-closed-loop guarantee of actual wheel speed. The drivetrain continuously owns
-the configured motor command topics; do not run another command publisher or
+three outputs if the reference speed is exceeded. By default Titan duty commands
+are open-loop: the reference speed must be calibrated at `max_duty` and is not
+a closed-loop guarantee of actual wheel speed. The optional wheel PID below
+uses the calculated wheel speeds as closed-loop targets. The drivetrain
+continuously owns the configured motor command topics; do not run another command publisher or
 service controller on the same motors.
 
 Launch with the actual configuration file and joystick driver:
@@ -402,6 +403,58 @@ stale input that a joystick driver continues to repeat after a connection
 fault. Verify the behavior on your actual Bluetooth hardware, and provide an
 independent physical emergency stop. The timeouts are not a safety-rated stop.
 Titan service commands are not covered by the topic timeout.
+
+### Velocity smoothing and wheel PID
+
+Both features are opt-in in `config/params_template.yaml`; existing open-loop
+behavior is unchanged. For gamepad-only operation, set
+`gamepad.cmd_vel_topic: "cmd_vel_raw"`, enable `velocity_smoother`, and keep
+its input `cmd_vel_raw`, output `cmd_vel`, and `drivetrain.cmd_vel_topic:
+"cmd_vel"`. The `studica_velocity_smoother` node clamps body velocities and
+limits their rate of change. A fully zero command, invalid command, or input
+timeout produces zero without ramping down; timer and transport latency still
+apply. A single axis changing to zero during motion is rate-limited.
+
+To enable `drivetrain.pid`, configure the Titan's quadrature encoders,
+`dist_per_tick` in wheel-travel meters, and `encoder_directions` in motor
+order. Encoder direction is positive for the positive wheel convention
+described below (the same convention used by odometry), independently of
+`wheel_directions` and Titan inversion. Use three values for `omni3` and four
+for the four-wheel models. Set `kp`, `ki`, and `kd` per wheel, and measure
+`max_feedback_speed_m_s` and `feedback_timeout_sec`; the zero gains in the
+template are placeholders. PID targets are wheel rad/s, and outputs are bounded
+by `max_duty`. Zero-target wheels receive zero duty rather than active braking.
+The controller sends zero to all wheels if any feedback is missing, invalid,
+reset, or stale, or if the command times out; it resets its integrators and
+resumes only when commands and feedback are fresh. Only one controller may
+command a motor; do not enable Titan firmware PID on these motors.
+
+With wheels lifted, check motor and encoder signs at low duty, then tune PID
+on the actual robot. Confirm feedback-loss, deadman and command-timeout stops.
+Neither software watchdog nor rate limiting is a safety-rated stop; use an
+independent physical emergency stop. Motor duty zero does not guarantee braking.
+
+### SLAM and Nav2 parameter files
+
+`config/slam_params.yaml` and `slam_params_template.yaml` are separate
+SLAM Toolbox mapping examples. `nav2_params.yaml` and
+`nav2_params_template.yaml` are differential4 examples;
+`nav2_holonomic_params.yaml` is a starting point for omni3, mecanum4 and
+xdrive4. They target ROS 2 Humble, `/scan`, `/odom`, and the existing
+`map -> odom -> base_footprint` frame chain. They do not start SLAM or Nav2.
+Install and launch those packages separately. A working 2D LiDAR and its
+measured transform are required; tune the footprint, scan ranges, motion limits,
+localization and controller parameters for your robot before navigating.
+Do not run AMCL and SLAM as competing `map -> odom` publishers.
+
+The standard Humble Nav2 navigation launch has its own velocity smoother and
+publishes on `cmd_vel`. To place the Studica smoother after Nav2 as well, use
+`velocity_smoother.input_topic: "cmd_vel"`, `output_topic: "cmd_vel_drive"`,
+and `drivetrain.cmd_vel_topic: "cmd_vel_drive"`. Set the gamepad topic to
+`cmd_vel` only when teleoperation is the sole active command source. Do not
+run teleoperation and navigation together without a command arbiter and a
+tested priority/stop policy. Nav2's own smoother may ramp a stop; configure and
+test the complete command chain, and do not rely on it for emergency stopping.
 
 ### Four-wheel drivetrain configurations
 
@@ -461,7 +514,7 @@ forward motion. Calibrate `wheel_directions` and `encoder_directions`
 independently to that convention, and verify forward, left strafe (where
 applicable), counterclockwise rotation and encoder-derived velocity at low
 speed. These models and their slip characteristics require physical validation.
-Commands remain open-loop motor duty, not wheel-speed PID.
+Commands use open-loop motor duty by default; wheel-speed PID is opt-in.
 
 ### Wheel odometry and TF
 

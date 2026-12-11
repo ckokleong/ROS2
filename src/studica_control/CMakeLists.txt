@@ -1,6 +1,9 @@
 cmake_minimum_required(VERSION 3.8)
 project(studica_control)
 
+set(CMAKE_CXX_STANDARD 17)
+set(CMAKE_CXX_STANDARD_REQUIRED ON)
+
 if(CMAKE_COMPILER_IS_GNUCXX OR CMAKE_CXX_COMPILER_ID MATCHES "Clang")
   add_compile_options(-Wall -Wextra -Wpedantic)
 endif()
@@ -99,6 +102,10 @@ target_link_libraries(wheel_odometry_component "${cpp_typesupport_target}")
 
 add_library(drivetrain_component SHARED src/components/drivetrain_component.cpp)
 ament_target_dependencies(drivetrain_component ${dependencies})
+target_link_libraries(drivetrain_component "${cpp_typesupport_target}")
+
+add_library(velocity_smoother_component SHARED src/components/velocity_smoother_component.cpp)
+ament_target_dependencies(velocity_smoother_component ${dependencies})
 
 add_library(imu_component SHARED src/components/imu_component.cpp)
 ament_target_dependencies(imu_component ${dependencies})
@@ -153,6 +160,7 @@ install(TARGETS
   gamepad_component
   wheel_odometry_component
   drivetrain_component
+  velocity_smoother_component
   imu_component
   light_tower_component
   power_component
@@ -177,6 +185,7 @@ target_link_libraries(manual_composition
   gamepad_component
   wheel_odometry_component
   drivetrain_component
+  velocity_smoother_component
   imu_component
   light_tower_component
   power_component
@@ -227,6 +236,8 @@ ament_export_libraries(
   dio_component
   encoder_component
   gamepad_component
+  drivetrain_component
+  velocity_smoother_component
   imu_component
   light_tower_component
   power_component
@@ -289,12 +300,18 @@ install(PROGRAMS ${python_example_scripts}
 
 if(BUILD_TESTING)
   enable_testing()
-  add_executable(omni_kinematics_test test/omni_kinematics_test.cpp)
-  add_test(NAME omni_kinematics_test COMMAND omni_kinematics_test)
-  add_executable(wheel_kinematics_test test/wheel_kinematics_test.cpp)
-  add_test(NAME wheel_kinematics_test COMMAND wheel_kinematics_test)
+  add_executable(omni_inverse_kinematics_test test/omni_inverse_kinematics_test.cpp)
+  add_test(NAME omni_inverse_kinematics_test COMMAND omni_inverse_kinematics_test)
+  add_executable(wheel_forward_kinematics_test test/wheel_forward_kinematics_test.cpp)
+  add_test(NAME wheel_forward_kinematics_test COMMAND wheel_forward_kinematics_test)
   add_executable(four_wheel_kinematics_test test/four_wheel_kinematics_test.cpp)
   add_test(NAME four_wheel_kinematics_test COMMAND four_wheel_kinematics_test)
+  add_executable(wheel_pid_test test/wheel_pid_test.cpp)
+  add_test(NAME wheel_pid_test COMMAND wheel_pid_test)
+  add_executable(velocity_pid_components_test test/velocity_pid_components_test.cpp)
+  ament_target_dependencies(velocity_pid_components_test ${dependencies})
+  target_link_libraries(velocity_pid_components_test drivetrain_component velocity_smoother_component "${cpp_typesupport_target}")
+  add_test(NAME velocity_pid_components_test COMMAND velocity_pid_components_test)
   add_executable(wheel_odometry_test test/wheel_odometry_test.cpp)
   ament_target_dependencies(wheel_odometry_test ${dependencies})
   target_link_libraries(wheel_odometry_test wheel_odometry_component "${cpp_typesupport_target}")
@@ -305,6 +322,8 @@ if(BUILD_TESTING)
   add_test(NAME four_wheel_components_test COMMAND four_wheel_components_test)
   add_test(NAME localization_launch_test
     COMMAND python3 ${CMAKE_CURRENT_SOURCE_DIR}/test/localization_launch_test.py)
+  add_test(NAME navigation_params_test
+    COMMAND python3 ${CMAKE_CURRENT_SOURCE_DIR}/test/navigation_params_test.py)
 endif()
 
 ament_package()

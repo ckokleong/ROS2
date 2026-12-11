@@ -283,6 +283,18 @@ control_server:
       publish_rate: 50      # cmd_vel publish rate in Hz (higher = lower stop latency)
       cmd_vel_topic: "cmd_vel"
 
+    # Optional body-frame rate limiter. Zero commands and timeouts stop immediately.
+    # When enabled, set gamepad.cmd_vel_topic to cmd_vel_raw and ensure only one
+    # command source publishes to the input topic.
+    velocity_smoother:
+      enabled: false
+      input_topic: "cmd_vel_raw"
+      output_topic: "cmd_vel"
+      max_velocity: [0.2, 0.2, 0.5]      # x/y m/s, yaw rad/s; calibrate
+      max_acceleration: [0.3, 0.3, 0.8] # m/s², m/s², rad/s²; calibrate
+      input_timeout_sec: 0.3
+      publish_rate_hz: 50
+
     # Supported types: omni3, differential4, mecanum4, xdrive4.
     # Four-wheel order: front-left, front-right, rear-left, rear-right.
     # These are examples, NOT your robot's measured dimensions or motor mapping.
@@ -306,6 +318,17 @@ control_server:
       max_duty: 0.2               # limit all outputs; start small
       cmd_timeout_sec: 0.3
       publish_rate_hz: 50
+      # Optional ROS-side per-wheel PID using fresh stamped quadrature feedback.
+      # Arrays are in motor_indices order. These gains are intentionally zero:
+      # measure and tune on your robot before enabling.
+      pid:
+        enabled: false
+        encoder_directions: [1, 1, 1]
+        kp: [0.0, 0.0, 0.0]     # duty per rad/s
+        ki: [0.0, 0.0, 0.0]     # duty per rad
+        kd: [0.0, 0.0, 0.0]     # duty per rad/s²
+        feedback_timeout_sec: 0.2
+        max_feedback_speed_m_s: 1.0 # physically plausible bound; calibrate
 
     # Opt-in wheel feedback and EKF. Four-wheel models require four encoders;
     # encoder_directions must have the same order and count as motor_indices.

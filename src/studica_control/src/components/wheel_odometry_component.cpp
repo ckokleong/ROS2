@@ -1,5 +1,5 @@
 #include "studica_control/wheel_odometry_component.hpp"
-#include "studica_control/wheel_kinematics.hpp"
+#include "studica_control/wheel_forward_kinematics.hpp"
 
 #include <algorithm>
 #include <cmath>

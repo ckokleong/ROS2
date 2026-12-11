@@ -1,4 +1,5 @@
-#include "studica_control/four_wheel_kinematics.hpp"
+#include "studica_control/four_wheel_forward_kinematics.hpp"
+#include "studica_control/four_wheel_inverse_kinematics.hpp"
 
 #include <array>
 #include <cmath>

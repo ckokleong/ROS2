@@ -7,7 +7,7 @@
 #include "geometry_msgs/msg/twist_with_covariance_stamped.hpp"
 #include "rclcpp/rclcpp.hpp"
 #include "studica_control/msg/encoder_distance_stamped.hpp"
-#include "studica_control/four_wheel_kinematics.hpp"
+#include "studica_control/four_wheel_forward_kinematics.hpp"
 
 namespace studica_control {
 
